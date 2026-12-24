@@ -1,0 +1,163 @@
+<button type="button" class="btn btn-warning" data-toggle="modal" data-target="#userPhotoHKC"><i class="fas fa-portrait fa-lg"></i> Photo</button>
+<div class="modal" id="userPhotoHKC" tabindex="-1" data-backdrop="static" role="dialog" aria-labelledby="userPhotoHKCLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="userPhotoHKCLabel">Turnstile Photo</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <!-- Search Section -->
+                <div class="row mb-4">
+                    <div class="col-md-4 col-xs-12">
+                        <div class="input-group shadow-sm">
+                            <input type="text" class="form-control" id="studentIdInput" placeholder="Student ID" aria-label="Student ID">
+                            <div class="input-group-append">
+                                <button class="btn btn-outline-primary" type="button" id="btnSearchStudent">
+                                    Search
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-8 col-xs-12">
+                        <div id="studentData" class="mt-3"></div>
+                    </div>
+                </div>
+
+                <!-- Photo Actions Section -->
+                <div id="searchResult">
+                    <div class="row">
+
+                        <!-- Left Column: HikCentral Photo -->
+                        <div class="col-12 col-md-6 mb-3">
+                            <div class="card h-100 shadow-sm">
+                                <div class="card-body d-flex flex-column align-items-center justify-content-center text-center">
+                                    <h6 class="text-muted mb-3">HikCentral Photo</h6>
+
+                                    <!-- Photo Display / Placeholder Box -->
+                                    <div class="bg-light border rounded d-flex align-items-center justify-content-center mb-3" style="width: 240px; height: 320px; overflow: hidden;">
+
+                                        <!-- Placeholder Text -->
+                                        <span id="hkcPhotoPlaceholder" class="text-secondary p-3">No photo. Click check.</span>
+
+                                        <!-- Image Element (Hidden by default) -->
+                                        <img id="hkcPhotoImg" src="" alt="HKC Student Photo" class="img-fluid d-none" style="object-fit: cover; width: 100%; height: 100%;">
+                                    </div>
+
+                                    <button type="button" class="btn btn-info mt-auto w-75" id="btnCheckHKC">Check Photo in HK</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <style>
+                            /* UI Face Overlay Guide */
+                            .face-overlay-mask {
+                                position: absolute;
+                                top: 50%;
+                                left: 50%;
+                                transform: translate(-50%, -55%);
+                                width: 150px; /* Scaled to fit the 240x320 container */
+                                height: 200px;
+                                border-radius: 50%;
+                                border: 3px dashed #00ff88;
+                                box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+                                pointer-events: none;
+                                z-index: 10;
+                            }
+
+                            .guide-text {
+                                position: absolute;
+                                bottom: 15px;
+                                width: 100%;
+                                text-align: center;
+                                font-size: 13px;
+                                color: #fff;
+                                text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+                                pointer-events: none;
+                                z-index: 10;
+                            }
+                        </style>
+
+                        <!-- Right Column: Take / Upload Photo -->
+                        <div class="col-12 col-md-6 mb-3">
+                            <div class="card h-100 shadow-sm">
+                                <div class="card-body d-flex flex-column align-items-center justify-content-center text-center">
+                                    <h6 class="text-muted mb-3">New Photo</h6>
+
+                                    <!-- 3:4 Container for Camera / Image -->
+                                    <div class="bg-light border rounded d-flex align-items-center justify-content-center mb-3 position-relative" style="width: 240px; height: 320px; overflow: hidden; background: #000;">
+
+                                        <button type="button" id="btnSwitchCamera" class="btn btn-dark btn-sm position-absolute d-none" style="top: 10px; right: 10px; z-index: 20; opacity: 0.85;" title="Switch Camera">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4"></path>
+                                                <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"></path>
+                                            </svg>
+                                        </button>
+
+                                        <!-- Default SVG Placeholder -->
+                                        <div id="newPhotoPlaceholder">
+                                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-secondary">
+                                                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                                                <circle cx="12" cy="13" r="4"></circle>
+                                            </svg>
+                                        </div>
+
+                                        <!-- Video element for live camera feed (Hidden initially) -->
+                                        <video id="cameraStream" autoplay playsinline class="d-none" style="object-fit: cover; width: 100%; height: 100%;"></video>
+
+                                        <div id="faceOverlay" class="face-overlay-mask d-none"></div>
+                                        <div id="guideText" class="guide-text d-none">
+                                            Align your face inside the oval
+                                        </div>
+
+                                        <!-- Img element to display captured photo (Hidden initially) -->
+                                        <img id="capturedPhotoImg" src="" class="img-fluid d-none" style="object-fit: cover; width: 100%; height: 100%;" alt="some photo">
+
+                                        <!-- Hidden Canvas for capturing the video frame to an image -->
+                                        <canvas id="photoCanvas" width="600" height="800" class="d-none"></canvas>
+                                    </div>
+
+                                    <!-- Zoom Slider (Visible only while camera is active) -->
+                                    <div id="zoomControlWrapper" class="d-none mb-3" style="width: 240px;">
+                                        <div class="d-flex align-items-center justify-content-between">
+                                            <small class="text-muted font-weight-bold">1x</small>
+                                            <input type="range" class="custom-range mx-2" id="cameraZoomSlider" min="1" max="3" step="0.1" value="1.8">
+                                            <small id="zoomValueLabel" class="text-primary font-weight-bold" style="min-width: 36px;">1.8x</small>
+                                        </div>
+                                    </div>
+
+                                    <!-- Dynamic Buttons Container -->
+                                    <?php if(hasPermission($userPermissions, 'update')):?>
+                                        <div class="mt-auto w-100 d-flex flex-column align-items-center">
+                                            <!-- Start Camera Button -->
+                                            <button type="button" class="btn btn-success w-75 mb-2" id="btnInitiatePhoto">
+                                                Start Camera
+                                            </button>
+
+                                            <!-- Capture Button (Hidden initially) -->
+                                            <button type="button" class="btn btn-warning w-75 mb-2 d-none" id="btnCapturePhoto">
+                                                Capture Photo
+                                            </button>
+
+                                            <!-- Retake Button (Hidden initially) -->
+                                            <button type="button" class="btn btn-outline-secondary w-75 mb-2 d-none" id="btnRetakePhoto">
+                                                Retake Photo
+                                            </button>
+                                        </div>
+                                    <?php endif;?>
+
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
